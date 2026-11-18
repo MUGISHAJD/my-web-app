@@ -6,7 +6,12 @@ const port = 3000;
 const server = http.createServer((req, res) => {
   res.statusCode = 200;
   res.setHeader('Content-Type', 'text/plain');
-  res.end('Hello, World! This my Node.js web app running.\n');
+
+  if (req.url === '/login') {
+    res.end('User Authentication Page: Please enter your credentials.\n');
+  } else {
+    res.end('Hello, this is a basic web app!\n');
+  }
 });
 
 server.listen(port, hostname, () => {
