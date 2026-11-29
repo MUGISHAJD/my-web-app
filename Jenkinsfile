@@ -1,35 +1,43 @@
 pipeline {
     agent any
 
+    environment {
+        DOCKER_IMAGE = 'mugishajeandedieu/my-web-app'
+        DOCKER_CREDENTIALS_ID = 'docker-hub-credentials'
+    }
+
     stages {
-        stage('Clone') {
+        stage('Checkout') {
             steps {
-                echo "Cloning repository..."
                 checkout scm
             }
         }
-        stage('Install') {
+        stage('Install & Test') {
             steps {
-                echo "Installing dependencies..."
                 bat 'npm install'
-            }
-        }
-        stage('Build') {
-            steps {
-                echo "Building the project..."
-                bat 'dir'
-            }
-        }
-        stage('Test') {
-            steps {
-                echo "Running tests..."
                 bat 'npm test'
             }
         }
-        stage('Deploy') {
+        stage('Build Docker Image') {
             steps {
-                echo "Deploying to staging..."
-                bat 'xcopy /E /I /Y . C:\\staging\\my-web-app'
+                script {
+                    dockerImage = docker.build("${DOCKER_IMAGE}:latest")
+                }
+            }
+        }
+        stage('Push to Docker Hub') {
+            steps {
+                script {
+                    docker.withRegistry('https://index.docker.io/v1/', DOCKER_CREDENTIALS_ID) {
+                        dockerImage.push('latest')
+                    }
+                }
+            }
+        }
+        stage('Deploy to Local Docker Host') {
+            steps {
+                bat 'docker rm -f my-web-app || exit /b 0'
+                bat "docker run -d --name my-web-app -p 3000:3000 ${DOCKER_IMAGE}:latest"
             }
         }
     }
