@@ -26,7 +26,11 @@ pipeline {
         stage('Push to Docker Hub') {
             steps {
                 withCredentials([usernamePassword(credentialsId: "${DOCKER_CREDENTIALS_ID}", usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
-                    powershell '$env:DOCKER_PASS | docker login -u $env:DOCKER_USER --password-stdin'
+                    powershell '''
+                        $env:DOCKER_PASS | Set-Content -NoNewline -Path pass.txt
+                        cmd /c "docker login -u %DOCKER_USER% --password-stdin < pass.txt"
+                        Remove-Item -Force pass.txt
+                    '''
                     bat "docker push ${DOCKER_IMAGE}:latest"
                 }
             }
